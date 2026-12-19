@@ -1,0 +1,59 @@
+<!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>今晚吃什麼？｜AI 智慧菜單生成器</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f5eb;color:#183d34;font:17px/1.6 "Microsoft JhengHei",sans-serif}main{max-width:1100px;margin:auto;padding:30px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid;padding-bottom:14px}b,a{color:#ab411e}h1{font-size:38px;margin:0}section{display:grid;grid-template-columns:36% 1fr;gap:4%;margin-top:26px}input,textarea,button{font:inherit;border:1px solid #a2ada2;border-radius:9px;padding:10px;background:#fff;color:inherit;width:100%;margin:6px 0}button,summary{cursor:pointer;font-weight:bold}button:hover{border-color:#b04b21;background:#ffeedb}button.primary{background:#175545;color:white;border:none}button:disabled{opacity:.6}small{font-size:15px;color:#53655e}summary{padding:9px 0}article details{background:white;padding:9px 20px;margin:12px 0;border-radius:14px}article summary{font-size:21px}em{float:right;font-size:16px;font-style:normal;color:#ad4422}ol{padding-left:23px;margin:8px 0}li{margin:5px 0}nav button{width:auto;font-size:15px;padding:5px 10px;margin-right:6px}textarea{height:120px}#notice{color:#a33818}p{margin:8px 0}article{overflow-wrap:anywhere}h2{margin:0;font-size:24px}@media(max-width:760px){section{display:block}header{display:block}main{padding:16px}article{margin-top:22px}h1{font-size:31px}em{float:none;display:block}}
+</style>
+<main><header><h1>今晚吃什麼？</h1><b>AI 智慧菜單生成器　／　一人份</b></header><section><aside>
+<label for=food><strong>冰箱裡有哪些食材？</strong></label><input id=food value="雞蛋、番茄、白飯" maxlength=140><small>用頓號、逗號或空格分開。預設有水、油、鹽。</small>
+<button class=primary id=run>比對菜單</button><nav><button>番茄蛋飯</button><button>豆腐高麗菜</button><button>只有雞蛋</button></nav>
+<p id=notice role=status></p>
+<details id=manual><summary>用 Gemini 網頁生成新菜單</summary><small>複製下方文字到 <a href="https://gemini.google.com/app" target=_blank rel=noopener>Gemini</a>，再貼回兩道食譜。</small><textarea readonly id=ask></textarea><button id=copy>複製提示詞</button><textarea id=raw placeholder="貼上 Gemini 回覆"></textarea><button id=read>匯入食譜</button></details>
+<details><summary>Gemini API 即時生成（選用）</summary><small>只使用自己的金鑰，僅直送 Google，不儲存。可能產生 API 費用。</small><input id=key type=password autocomplete=off placeholder="Gemini API Key"><input id=model value="gemini-2.5-flash" aria-label="模型代號"><button id=live>傳送食材並生成</button></details>
+</aside><article id=result aria-live=polite></article></section></main>
+<script>
+const samples=["番茄滑蛋蓋飯｜10｜雞蛋:2顆、牛番茄:1顆、白飯:1碗、水:50毫升、油:1大匙、鹽:1/4小匙｜番茄切塊並將雞蛋加鹽打散；熱油炒香番茄並加水煮軟出汁，倒入蛋液半凝固後熄火拌勻；將番茄滑蛋淋在熱白飯上即可。\n番茄起司蛋燉飯｜15｜雞蛋:1顆、牛番茄:1顆、白飯:1碗、起司絲:30克、水:150毫升、油:1小匙、鹽:1/4小匙｜番茄切丁炒出紅油並加水煮滾；放入白飯小火煮至湯汁略收；加鹽與起司絲拌勻融化，打入雞蛋加蓋燜熟即可。","高麗菜豆腐蓋飯｜12｜豆腐:150克、高麗菜:100克、白飯:1碗、水:80毫升、油:1大匙、鹽:1/4小匙｜高麗菜切絲且豆腐切小塊；熱油炒軟高麗菜並加水與鹽煮滾，放入豆腐輕推煮至全熟；將高麗菜豆腐連湯汁淋在白飯上即可。\n高麗菜豆腐雞蛋粥｜15｜豆腐:100克、高麗菜:80克、白飯:1碗、雞蛋:1顆、水:300毫升、油:1小匙、鹽:1/3小匙｜高麗菜切碎且豆腐切丁，雞蛋打散；熱油炒香高麗菜，加水與白飯煮滾轉小火熬成濃稠粥底；放入豆腐煮熟並淋入蛋液攪勻，加鹽調味且煮至全熟即可。","家常蒸水蛋｜12｜雞蛋:2顆、水:180毫升、油:1小匙、鹽:1/4小匙｜雞蛋加鹽打散並加入溫水攪勻後過篩；表面淋少許油並蓋上耐熱保鮮膜，放入電鍋或蒸鍋；蒸約10分鐘至蛋液完全凝固全熟即可。\n蔥花煎蛋｜6｜雞蛋:2顆、蔥:1支、油:1大匙、鹽:1/4小匙｜蔥切蔥花並與雞蛋、鹽一同打散拌勻；熱鍋倒油，油熱後倒入蔥花蛋液中火慢煎；底部定型上色後翻面續煎至兩面金黃全熟即可。"],groups=['雞蛋、番茄、白飯','豆腐、高麗菜、白飯','雞蛋']
+const $=id=>document.getElementById(id), food=$('food'),result=$('result'),notice=$('notice'),ask=$('ask')
+const norm=s=>({牛番茄:'番茄',蕃茄:'番茄',蛋:'雞蛋',剩飯:'白飯',青蔥:'蔥',食用油:'油',食鹽:'鹽'}[s.trim()]||s.trim())
+const items=()=>[...new Set(food.value.split(/[、,，\s]+/).filter(Boolean).map(norm))]
+function update(){result.replaceChildren();notice.textContent='';$('raw').value='';ask.value='用'+items().join('、')+'做兩道一人份家常菜。第一道只用現有食材，第二道多一項。預設有水油鹽。僅答兩行，每行格式：菜名｜分鐘數字｜食材名:用量、食材名:用量｜步驟一；步驟二；步驟三。沿用食材原名，煮至全熟。'}
+function parse(t,stock){
+let rows=t.replace(/[*\x60]/g,'').trim().split(/\r?\n+|(?<=。)\s*(?=[^｜|。]{1,25}[｜|]\s*\d)/u).filter(x=>/[｜|]/.test(x))
+if(rows.length!==2)throw Error()
+return rows.map(line=>{
+let a=line.split(/[｜|]/).map(x=>x.trim()),[title,min,m,s]=a
+if(a.length!==4||!title||!/^\d{1,3}(分鐘)?$/.test(min)||!parseInt(min))throw Error()
+let parts=m.split(/[、,，]/).map(x=>x.split(/[:：]/).map(y=>y.trim())),steps=s.split(/[；;]/).map(x=>x.trim()).filter(Boolean)
+if(parts.some(x=>!x[0]||!x[1])||steps.length<2||!parts.some(x=>stock.includes(norm(x[0]))))throw Error()
+let miss=parts.filter(x=>!stock.concat(['水','油','鹽']).includes(norm(x[0])))
+return {title,min:parseInt(min),m,steps,miss}
+}).sort((a,b)=>a.miss.length-b.miss.length||a.min-b.min)
+}
+function add(p,tag,t){let el=document.createElement(tag);el.textContent=t;p.append(el);return el}
+function show(t,label){
+if(!items().length)return compare()
+try{let list=parse(t,items());result.replaceChildren();notice.textContent=''
+add(result,'h2','今天的兩種選擇');add(result,'small',label+'。依缺料數排序，點菜名展開。')
+list.forEach(({title,min,m,steps,miss},i)=>{
+let d=add(result,'details','');d.open=!i;let h=add(d,'summary',title);add(h,'em',min+' 分鐘　'+(miss.length?'缺 '+miss.length+' 項':'免採買'))
+add(d,'b',miss.length?'另備 '+miss.map(x=>x.join(' ')).join('、'):'材料齊全');add(d,'p',m);let ol=add(d,'ol','');steps.forEach(x=>add(ol,'li',x))})
+add(result,'small','時間為模型估計。請核對用量與過敏原，蛋類請充分加熱至全熟。')
+}catch{result.replaceChildren();notice.textContent='請確認有兩道使用現有食材的食譜，每道含菜名、分鐘、材料用量和步驟。'}}
+function compare(){let v=items();result.replaceChildren();if(!v.length){notice.textContent='請先填寫至少一種食材。';return}
+let i=groups.findIndex(g=>g.split('、').sort().join()===v.sort().join())
+if(i<0){$('manual').open=true;notice.textContent='這組食材沒有保存紀錄。請用下方提示詞或 API 生成。';return}
+show(samples[i],'Gemini 實測紀錄，離線重播')}
+food.oninput=update;food.onkeydown=e=>{if(e.key==='Enter')compare()};$('run').onclick=compare
+document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{food.value=groups[i];update();compare()})
+$('read').onclick=()=>show($('raw').value,'手動匯入');$('copy').onclick=async()=>{if(!items().length)return compare();try{await navigator.clipboard.writeText(ask.value);notice.textContent='已複製，請貼到 Gemini。'}catch{ask.select();notice.textContent='請按 Ctrl+C 複製。'}}
+$('live').onclick=async()=>{
+if(!items().length)return compare()
+let k=$('key').value.trim(),model=$('model').value.trim(),q=ask.value
+if(!k||!/^gemini-[\w.-]+$/.test(model)){notice.textContent='請填寫金鑰和模型代號。';return}
+$('live').disabled=true;$('key').value='';notice.textContent='正在生成…';result.replaceChildren()
+try{let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:JSON.stringify({contents:[{parts:[{text:q}]}]}),signal:AbortSignal.timeout(45000)})
+if(!r.ok)throw Error()
+let t=(await r.json()).candidates[0].content.parts.map(x=>x.text).join('')
+if(ask.value===q){$('raw').value=t;show(t,model+' 即時生成')}
+}catch{if(ask.value===q)notice.textContent='生成失敗，請確認連線、模型、金鑰與額度後重試，或用網頁匯入。'}finally{$('live').disabled=false}}
+update();compare()
+</script></html>
+
